@@ -7,6 +7,8 @@
 
 namespace Rameshwari\Core\Product;
 
+use Rameshwari\Core\Data\ProductIndex;
+
 use Rameshwari\Core\Category\AssignmentGuard;
 use Rameshwari\Core\Category\CategoryRepository;
 use Rameshwari\Core\Category\CategoryRules;
@@ -50,6 +52,30 @@ final class ProductModule implements Module {
 	 */
 	public function register( Container $container ): void {
 		ProductGuard::register();
+		ProductIndex::register();
+		ProductRestSave::register();
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'editor_assets' ) );
+	}
+
+	/**
+	 * Loads the Product Code panel on the product block editor only.
+	 *
+	 * @return void
+	 */
+	public static function editor_assets(): void {
+		$screen = get_current_screen();
+
+		if ( null === $screen || ProductRepository::TYPE !== $screen->post_type ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'rj-product-editor',
+			plugins_url( 'assets/product-editor.js', RJ_FILE ),
+			array( 'wp-api-fetch', 'wp-components', 'wp-data', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-notices', 'wp-plugins' ),
+			RJ_VERSION,
+			true
+		);
 	}
 
 	/**
