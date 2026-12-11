@@ -7,6 +7,9 @@
 
 namespace Rameshwari\Core\Product;
 
+use Rameshwari\Core\Data\ProductIndex;
+use Rameshwari\Core\Data\ProductWriteLock;
+
 use Rameshwari\Core\Category\AssignmentGuard;
 use Rameshwari\Core\Data\Meta;
 use Rameshwari\Core\Support\Lock;
@@ -38,6 +41,33 @@ final class ProductService {
 	 * @return int|\WP_Error Product ID, a 409 rj_conflict, or a 400 rj_invalid.
 	 */
 	public function save( ProductData $data, ?int $id = null ): int|\WP_Error {
+		$code = $data->has( 'code' ) ? (string) $data->get( 'code' ) : null;
+
+		return ProductWriteLock::run(
+			$id,
+			$code,
+			function () use ( $data, $id ): int|\WP_Error {
+				$result = $this->save_product( $data, $id );
+
+				if ( $result instanceof \WP_Error ) {
+					return $result;
+				}
+
+				$index = ProductIndex::sync( $result );
+
+				return $index instanceof \WP_Error ? $index : $result;
+			}
+		);
+	}
+
+	/**
+	 * Runs the existing service save while the database locks are held.
+	 *
+	 * @param ProductData $data Input.
+	 * @param int|null    $id   Product ID.
+	 * @return int|\WP_Error
+	 */
+	private function save_product( ProductData $data, ?int $id ): int|\WP_Error {
 		$current = null === $id ? null : $this->repository->find( $id );
 
 		if ( null !== $id && null === $current ) {

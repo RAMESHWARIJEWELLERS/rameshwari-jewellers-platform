@@ -69,7 +69,6 @@ final class ProductGuard {
 		}
 
 		add_action( 'save_post_rj_product', array( self::class, 'after_save' ), 20, 1 );
-		add_action( 'save_post_rj_product', array( self::class, 'recheck_code' ), 25, 1 );
 		add_action( 'set_object_terms', array( self::class, 'guard_terms' ), 10, 6 );
 		add_action( 'before_delete_post', array( self::class, 'mark_deleting' ), 1, 1 );
 		add_action( 'deleted_term_relationships', array( self::class, 'guard_term_removal' ), 10, 3 );
@@ -261,7 +260,7 @@ final class ProductGuard {
 			return new \WP_Error( 'rj_invalid', 'Invalid visibility: use public, hidden or archived.', array( 'status' => 400 ) );
 		}
 
-		if ( isset( $meta['_rj_code'] ) ) {
+		if ( array_key_exists( '_rj_code', $meta ) ) {
 			$error = $service->code_conflict( (string) $meta['_rj_code'], $id );
 
 			if ( null !== $error ) {
@@ -315,14 +314,13 @@ final class ProductGuard {
 
 	/**
 	 * After a REST write the meta and terms exist: sync the title and
-	 * recheck the Product Code claim.
+	 * finalize first publication.
 	 *
 	 * @param \WP_Post $post Product.
 	 * @return void
 	 */
 	public static function after_rest( \WP_Post $post ): void {
 		self::sync_title( $post->ID );
-		self::recheck( $post->ID );
 		self::finalize_publication( $post->ID );
 	}
 
@@ -461,18 +459,6 @@ final class ProductGuard {
 	}
 
 	/**
-	 * Post-write Product Code recheck for classic and programmatic saves.
-	 *
-	 * @param int $post_id Product ID.
-	 * @return void
-	 */
-	public static function recheck_code( int $post_id ): void {
-		if ( ! self::$busy && ! wp_is_post_revision( $post_id ) ) {
-			self::recheck( $post_id );
-		}
-	}
-
-	/**
 	 * Reverts a term write that breaks a product rule, including one that
 	 * would leave a published product publication-invalid.
 	 *
@@ -601,18 +587,6 @@ final class ProductGuard {
 		if ( is_string( $message ) && '' !== $message ) {
 			delete_transient( $key );
 			echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
-		}
-	}
-
-	/**
-	 * Rechecks the Product Code claim and tells the user if it was lost.
-	 *
-	 * @param int $post_id Product ID.
-	 * @return void
-	 */
-	private static function recheck( int $post_id ): void {
-		if ( ProductModule::service()->resolve_code_race( $post_id ) ) {
-			set_transient( 'rj_product_errors_' . get_current_user_id(), 'That Product Code was claimed by another product and has been cleared.', 60 );
 		}
 	}
 
