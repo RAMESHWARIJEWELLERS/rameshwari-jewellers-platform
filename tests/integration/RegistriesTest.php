@@ -12,6 +12,7 @@ use Rameshwari\Core\Data\Options;
 use Rameshwari\Core\Data\PostTypes;
 use Rameshwari\Core\Data\Rewrites;
 use Rameshwari\Core\Data\Taxonomies;
+use Rameshwari\Core\Leads\LeadRestController;
 use Rameshwari\Core\ModuleRegistry;
 use WP_UnitTestCase;
 
@@ -236,7 +237,7 @@ final class RegistriesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every post type and taxonomy has its native wp/v2 route.
+	 * Native wp/v2 routes and the explicitly approved custom routes coexist.
 	 */
 	public function test_native_rest_routes(): void {
 		$routes = rest_get_server()->get_routes();
@@ -247,6 +248,17 @@ final class RegistriesTest extends WP_UnitTestCase {
 
 		$custom = array_filter( array_keys( $routes ), static fn( string $route ): bool => str_starts_with( $route, '/rj/' ) );
 
-		$this->assertSame( array(), array_values( $custom ), 'Stage 4 adds no custom routes.' );
+		$approved = array(
+			'/rj/v1/leads'                     => 'GET',
+			'/rj/v1/leads/(?P<id>[1-9][0-9]*)' => 'PATCH',
+		);
+
+		$this->assertEqualsCanonicalizing( array_merge( array( '/rj/v1' ), array_keys( $approved ) ), array_values( $custom ) );
+
+		foreach ( $approved as $route => $method ) {
+			$this->assertCount( 1, $routes[ $route ] );
+			$this->assertSame( array( $method => true ), $routes[ $route ][0]['methods'] );
+			$this->assertInstanceOf( LeadRestController::class, $routes[ $route ][0]['callback'][0] );
+		}
 	}
 }
