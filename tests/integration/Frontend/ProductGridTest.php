@@ -120,6 +120,49 @@ final class ProductGridTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Slider and grid share the same cards and public category selection.
+	 *
+	 * @return void
+	 */
+	public function test_slider_reuses_public_cards_and_supports_responsive_controls(): void {
+		$rings = $this->category( 'slider-rings' );
+		$this->product( 'SLIDER-PUBLIC', $rings );
+		$this->product( 'SLIDER-HIDDEN', $rings, 'publish', 'hidden' );
+		$this->product( 'SLIDER-DRAFT', $rings, 'draft' );
+		$this->product( 'SLIDER-OTHER', $this->category( 'slider-other' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$grid   = do_shortcode( '[rj_products category="slider-rings"]' );
+		$slider = do_shortcode( '[rj_products layout="slider" category="slider-rings" slides_per_view="99" slides_per_view_mobile="1.5"]' );
+		$this->assertSame( 1, substr_count( $slider, 'class="rj-product-card"' ) );
+		$this->assertStringContainsString( 'SLIDER-PUBLIC', $slider );
+		$this->assertStringContainsString( 'WhatsApp Enquiry', $slider );
+		$this->assertStringNotContainsString( 'SLIDER-HIDDEN', $slider );
+		$this->assertStringNotContainsString( 'SLIDER-DRAFT', $slider );
+		$this->assertStringNotContainsString( 'SLIDER-OTHER', $slider );
+		$match = array();
+		$this->assertSame( 1, preg_match( '#<article class="rj-product-card".*?</article>#s', $grid, $match ) );
+		$this->assertStringContainsString( $match[0], $slider );
+		$this->assertStringContainsString( '--rj-slides-desktop:6', $slider );
+		$this->assertStringContainsString( '--rj-slides-mobile:1.5', $slider );
+		$this->assertStringContainsString( 'data-rj-slide-next', $slider );
+		$this->assertStringContainsString( 'data-rj-slide-position', $slider );
+		$this->assertStringNotContainsString( 'data-rj-autoplay', $slider );
+		$this->assertStringNotContainsString( 'rj-product-slider', $grid );
+
+		$manual = do_shortcode( '[rj_products layout="slider" category="slider-rings" arrows="0" dots="0" loop="1" autoplay="1"]' );
+		$this->assertStringNotContainsString( 'data-rj-slide-next', $manual );
+		$this->assertStringNotContainsString( 'data-rj-slide-position', $manual );
+		$this->assertStringContainsString( 'data-rj-loop', $manual );
+		$this->assertStringContainsString( 'data-rj-autoplay', $manual );
+		$this->assertStringContainsString( 'data-rj-slide-pause', $manual );
+		$this->assertSame(
+			do_shortcode( '[rj_products category="missing"]' ),
+			do_shortcode( '[rj_products layout="slider" category="missing"]' )
+		);
+	}
+
+	/**
 	 * The native facet route and the shortcode use the same public selection.
 	 *
 	 * @return void
