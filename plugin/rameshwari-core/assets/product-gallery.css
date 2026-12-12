@@ -1,0 +1,90 @@
+.rj-product-gallery {
+	margin-block: 1.5rem;
+}
+
+.rj-gallery-stage {
+	touch-action: pan-y pinch-zoom;
+}
+
+.rj-gallery-slide:not([hidden]) {
+	display: block;
+}
+
+.rj-gallery-slide img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 70vh;
+	object-fit: contain;
+}
+
+.rj-gallery-thumbs {
+	display: flex;
+	gap: 0.75rem;
+	overflow-x: auto;
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0.25rem;
+}
+
+.rj-gallery-thumb {
+	display: block;
+	width: 4rem;
+	padding: 0.125rem;
+}
+
+.rj-gallery-thumb[aria-current] {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+}
+
+.rj-gallery-thumb img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.rj-gallery-dialog {
+	box-sizing: border-box;
+	width: min(94vw, 64rem);
+	max-height: 94vh;
+	padding: 1rem;
+}
+
+.rj-gallery-dialog::backdrop {
+	background: rgb(0 0 0 / 78%);
+}
+
+.rj-gallery-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.rj-gallery-zoom-stage {
+	overflow: auto;
+	max-height: 74vh;
+	margin-top: 0.75rem;
+	touch-action: pan-y pinch-zoom;
+}
+
+.rj-gallery-zoom-stage img {
+	display: block;
+	width: 100%;
+	max-height: 74vh;
+	object-fit: contain;
+}
+
+.rj-gallery-is-zoomed {
+	touch-action: auto;
+}
+
+.rj-gallery-is-zoomed img {
+	width: 180%;
+	max-width: none;
+	max-height: none;
+}
+
+.rj-gallery-position {
+	margin: 0.5rem 0 0;
+}

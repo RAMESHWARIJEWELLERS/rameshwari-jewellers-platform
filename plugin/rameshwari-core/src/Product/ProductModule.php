@@ -58,7 +58,7 @@ final class ProductModule implements Module {
 	}
 
 	/**
-	 * Loads the Product Code panel on the product block editor only.
+	 * Loads the Product Code and Gallery panels on the product block editor only.
 	 *
 	 * @return void
 	 */
@@ -73,6 +73,13 @@ final class ProductModule implements Module {
 			'rj-product-editor',
 			plugins_url( 'assets/product-editor.js', RJ_FILE ),
 			array( 'wp-api-fetch', 'wp-components', 'wp-data', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-notices', 'wp-plugins' ),
+			RJ_VERSION,
+			true
+		);
+		wp_enqueue_script(
+			'rj-product-gallery-editor',
+			plugins_url( 'assets/product-gallery-editor.js', RJ_FILE ),
+			array( 'wp-block-editor', 'wp-components', 'wp-core-data', 'wp-data', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-html-entities', 'wp-i18n', 'wp-plugins' ),
 			RJ_VERSION,
 			true
 		);
