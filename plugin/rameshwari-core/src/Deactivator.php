@@ -7,6 +7,7 @@
 
 namespace Rameshwari\Core;
 
+use Rameshwari\Core\Cron\TermCountsModule;
 use Rameshwari\Core\Data\Rewrites;
 
 /**
@@ -26,6 +27,7 @@ final class Deactivator {
 	 * @return void
 	 */
 	public static function deactivate(): void {
+		TermCountsModule::unschedule();
 		Rewrites::remove();
 	}
 }
