@@ -1,0 +1,19 @@
+.rj-product-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 1.25rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.rj-product-card-image {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.rj-product-card-title,
+.rj-product-card-code {
+	margin: 0.5rem 0;
+}
