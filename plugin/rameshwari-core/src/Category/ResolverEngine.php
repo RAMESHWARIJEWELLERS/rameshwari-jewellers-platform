@@ -73,7 +73,8 @@ final class ResolverEngine {
 				ResolverDefinition::FACET,
 				array(),
 				$facet,
-				null === $facet ? array( "Facet term {$definition->tax()}:{$definition->slug()} does not exist." ) : array()
+				null === $facet ? array( "Facet term {$definition->tax()}:{$definition->slug()} does not exist." ) : array(),
+				$definition->tax()
 			);
 		}
 

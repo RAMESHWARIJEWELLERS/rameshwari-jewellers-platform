@@ -7,6 +7,7 @@
 
 namespace Rameshwari\Tests\Integration\Frontend;
 
+use Rameshwari\Core\Category\CategoryRepository;
 use Rameshwari\Core\Data\Capabilities;
 use Rameshwari\Core\Data\Options;
 use Rameshwari\Core\Frontend\ProductCardRenderer;
@@ -36,12 +37,20 @@ final class ProductGridTest extends WP_UnitTestCase {
 	/** Enables a real lab-only enquiry link and creates shared product facets. */
 	public function set_up(): void {
 		parent::set_up();
+		$this->set_permalink_structure( '/%postname%/' );
 		do_action( 'init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Exercise the normal product registry after other integration tests.
+		get_taxonomy( 'rj_category' )?->add_rewrite_rules();
+		flush_rewrite_rules( false );
 		Capabilities::apply();
 		$settings                  = (array) Options::defaults( 'rj_whatsapp' );
 		$settings['active_number'] = '9876543210';
 		update_option( 'rj_whatsapp', $settings );
-		$this->metal  = self::factory()->term->create( array( 'taxonomy' => 'rj_metal' ) );
+		$this->metal  = self::factory()->term->create(
+			array(
+				'taxonomy' => 'rj_metal',
+				'slug'     => 'lab-grid-metal',
+			)
+		);
 		$this->purity = self::factory()->term->create( array( 'taxonomy' => 'rj_purity' ) );
 	}
 
@@ -108,6 +117,110 @@ final class ProductGridTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'GRID-PENDANT', $by_slug );
 		$this->assertStringContainsString( 'No products found.', do_shortcode( '[rj_products category="missing"]' ) );
 		$this->assertSame( ProductGridQuery::MAX_ITEMS, substr_count( do_shortcode( '[rj_products count="1000"]' ), 'class="rj-product-card"' ) );
+	}
+
+	/**
+	 * The native facet route and the shortcode use the same public selection.
+	 *
+	 * @return void
+	 */
+	public function test_facet_resolver_keeps_category_identity_and_product_visibility(): void {
+		$facet = get_term( $this->metal, 'rj_metal' );
+		$this->assertInstanceOf( \WP_Term::class, $facet );
+		$resolver = $this->category( 'facet-metals' );
+		update_term_meta(
+			$resolver,
+			'_rj_resolver',
+			array(
+				'tax'  => 'rj_metal',
+				'slug' => $facet->slug,
+			)
+		);
+
+		$rings    = $this->category( 'facet-rings' );
+		$matching = $this->product( 'FACET-MATCH', $rings );
+		$this->product( 'FACET-DRAFT', $rings, 'draft' );
+		$this->product( 'FACET-HIDDEN', $rings, 'publish', 'hidden' );
+		$this->product( 'FACET-ARCHIVE', $rings, 'publish', 'archived' );
+		wp_update_post(
+			array(
+				'ID'            => $this->product( 'FACET-PASSWORD', $rings ),
+				'post_password' => 'fixture',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $this->product( 'FACET-PRIVATE', $rings ),
+				'post_status' => 'private',
+			)
+		);
+		$this->metal = self::factory()->term->create( array( 'taxonomy' => 'rj_metal' ) );
+		$this->product( 'FACET-OTHER', $rings );
+
+		$url = get_term_link( $resolver, 'rj_category' );
+		$this->assertIsString( $url );
+		$this->assertStringContainsString( '/c/', $url );
+
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'administrator' ) ) ) as $user_id ) {
+			wp_set_current_user( $user_id );
+			$this->go_to( $url );
+			$this->assertTrue( is_tax( 'rj_category' ), (string) wp_json_encode( $GLOBALS['wp_query']->query_vars ) );
+			$this->assertSame( $resolver, get_queried_object_id() );
+			$this->assertSame( array( $matching ), wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ) );
+			$html = do_shortcode( '[rj_products category="facet-metals"]' );
+			$this->assertSame( 1, substr_count( $html, 'class="rj-product-card"' ) );
+			$this->assertStringContainsString( 'FACET-MATCH', $html );
+			$this->assertStringContainsString( 'WhatsApp Enquiry', $html );
+		}
+	}
+
+	/**
+	 * A union preserves native pagination and returns 404 for unavailable archives.
+	 *
+	 * @return void
+	 */
+	public function test_union_archive_paginates_and_empty_or_broken_resolvers_return_404(): void {
+		update_option( 'posts_per_page', 1 );
+		$first      = $this->category( 'union-rings' );
+		$second     = $this->category( 'union-pendants' );
+		$resolver   = $this->category( 'union-selection' );
+		$repository = new CategoryRepository();
+		update_term_meta(
+			$resolver,
+			'_rj_resolver',
+			array(
+				'paths' => array( $repository->path_of( $first ), $repository->path_of( $second ) ),
+				'terms' => array( $first, $second ),
+			)
+		);
+		$url = get_term_link( $resolver, 'rj_category' );
+		$this->assertIsString( $url );
+		$this->go_to( $url );
+		$this->assertTrue( is_404() );
+
+		$a = $this->product( 'UNION-FIRST', $first );
+		$b = $this->product( 'UNION-SECOND', $second );
+		wp_set_object_terms( $b, $first, 'rj_category', true );
+		$this->product( 'UNION-OUTSIDE', $this->category( 'union-outside' ) );
+
+		$this->go_to( $url );
+		$this->assertFalse( is_404(), (string) wp_json_encode( $GLOBALS['wp_query']->query_vars ) );
+		$this->assertSame( 2, (int) $GLOBALS['wp_query']->found_posts );
+		$this->assertSame( 2, $GLOBALS['wp_query']->max_num_pages );
+		$this->assertSame( array( $b ), wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ) );
+		$this->go_to( trailingslashit( $url ) . 'page/2/' );
+		$this->assertSame( array( $a ), wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ) );
+		$this->go_to( trailingslashit( $url ) . 'page/3/' );
+		$this->assertTrue( is_404() );
+
+		$html = do_shortcode( '[rj_products category="' . $resolver . '"]' );
+		$this->assertSame( 2, substr_count( $html, 'class="rj-product-card"' ) );
+		$this->assertStringNotContainsString( 'UNION-OUTSIDE', $html );
+
+		wp_delete_term( $second, 'rj_category' );
+		$this->go_to( $url );
+		$this->assertTrue( is_404() );
+		$this->assertSame( array(), $GLOBALS['wp_query']->posts );
 	}
 
 	/**
