@@ -7,6 +7,7 @@
 
 namespace Rameshwari\Core;
 
+use Rameshwari\Core\Cron\TermCountsModule;
 use Rameshwari\Core\Data\Rewrites;
 use Rameshwari\Core\Support\Logger;
 
@@ -31,6 +32,7 @@ final class Activator {
 
 		// Activation runs before init, so the URL owners are registered here first.
 		Rewrites::flush();
+		TermCountsModule::ensure_scheduled();
 
 		Installer::logger()->log(
 			$ok ? Logger::INFO : Logger::ERROR,
