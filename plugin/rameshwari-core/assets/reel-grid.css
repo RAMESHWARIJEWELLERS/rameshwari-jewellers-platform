@@ -1,0 +1,141 @@
+.rj-reels {
+	min-width: 0;
+}
+
+.rj-reel-track {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.rj-reels--slider .rj-reel-track {
+	--rj-reel-rail-columns: 2.2;
+	grid-template-columns: none;
+	grid-auto-flow: column;
+	grid-auto-columns: calc((100% + 0.5rem) / var(--rj-reel-rail-columns) - 0.5rem);
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	scroll-snap-type: x mandatory;
+}
+
+.rj-reels--slider .rj-reel-card {
+	scroll-snap-align: start;
+}
+
+.rj-reel-card {
+	min-width: 0;
+}
+
+.rj-reel-watch {
+	display: block;
+	color: inherit;
+}
+
+.rj-reel-poster {
+	position: relative;
+	display: grid;
+	aspect-ratio: 9 / 16;
+	overflow: hidden;
+	background: #151515;
+	color: #fff;
+	place-items: center;
+}
+
+.rj-reel-poster img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.rj-reel-play {
+	position: absolute;
+	inset-inline-start: 0.35rem;
+	inset-block-end: 0.35rem;
+	padding: 0.3rem 0.55rem;
+	background: #17130f;
+	color: #fff;
+	font-size: 0.825rem;
+}
+
+.rj-reel-caption {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rj-reel-rail-controls {
+	display: none;
+}
+
+.rj-reel-dialog[open] {
+	box-sizing: border-box;
+	display: grid;
+	align-content: start;
+	gap: 0.65rem;
+	width: 100%;
+	height: 100%;
+	max-width: 100%;
+	max-height: 100%;
+	padding: 0.75rem;
+	border: 0;
+	background: #151515;
+	color: #fff;
+}
+
+.rj-reel-dialog::backdrop {
+	background: #151515;
+}
+
+.rj-reel-dialog-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.rj-reel-dialog-controls button,
+.rj-reel-rail-controls button {
+	min-height: 2.75rem;
+}
+
+.rj-reel-player {
+	display: grid;
+	place-items: center;
+	touch-action: pan-x;
+}
+
+.rj-reel-player video,
+.rj-reel-player iframe {
+	width: min(100%, 24rem);
+	max-height: 70vh;
+	aspect-ratio: 9 / 16;
+	border: 0;
+	object-fit: contain;
+}
+
+.rj-reel-current-caption {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.rj-reel-source-link {
+	color: #fff;
+}
+
+@media (min-width: 48rem) {
+	.rj-reel-track {
+		grid-template-columns: repeat(var(--rj-reel-columns, 4), minmax(0, 1fr));
+	}
+	.rj-reels--slider .rj-reel-track {
+		--rj-reel-rail-columns: var(--rj-reel-columns, 5);
+	}
+	.rj-reel-rail-controls:not([hidden]) {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
+	}
+}
