@@ -7,6 +7,8 @@
 
 namespace Rameshwari\Core\Frontend;
 
+use Rameshwari\Core\Category\CategoryRepository;
+use Rameshwari\Core\Category\ResolverEngine;
 use Rameshwari\Core\Product\ProductModule;
 use Rameshwari\Core\Product\ProductRepository;
 
@@ -16,8 +18,22 @@ final class ProductGridQuery {
 	/** Caps the work performed by one shortcode. */
 	public const MAX_ITEMS = 8;
 
+	/** Default catalogue ordering with a stable tie-breaker for pagination. */
+	public const NEWEST_FIRST = array(
+		'date' => 'DESC',
+		'ID'   => 'DESC',
+	);
+
 	/**
-	 * Selects public products with an optional editorial category.
+	 * Uses the same category selection as the native resolver archive.
+	 *
+	 * @param CatalogueCategoryQuery $categories Category query source.
+	 */
+	public function __construct( private CatalogueCategoryQuery $categories = new CatalogueCategoryQuery( new ResolverEngine( new CategoryRepository() ) ) ) {
+	}
+
+	/**
+	 * Selects public products with an optional editorial or resolver category.
 	 *
 	 * @param int    $count    Number of cards requested.
 	 * @param string $category Category ID or slug, or empty for all.
@@ -29,10 +45,7 @@ final class ProductGridQuery {
 			'post_status'         => 'publish',
 			'has_password'        => false,
 			'posts_per_page'      => max( 1, min( self::MAX_ITEMS, $count ) ),
-			'orderby'             => array(
-				'date' => 'DESC',
-				'ID'   => 'DESC',
-			),
+			'orderby'             => self::NEWEST_FIRST,
 			'ignore_sticky_posts' => true,
 			'no_found_rows'       => true,
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Explicitly apply the canonical public rule for staff previews as well as guests.
@@ -46,14 +59,14 @@ final class ProductGridQuery {
 				return array();
 			}
 
+			$clause = $this->categories->clause( $term );
+
+			if ( is_wp_error( $clause ) ) {
+				return array();
+			}
+
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- An indexed taxonomy restriction is the approved grid filter.
-			$args['tax_query'] = array(
-				array(
-					'taxonomy' => 'rj_category',
-					'field'    => 'term_id',
-					'terms'    => array( $term->term_id ),
-				),
-			);
+			$args['tax_query'] = array( $clause );
 		}
 
 		$query = new \WP_Query( $args );

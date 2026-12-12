@@ -22,12 +22,14 @@ final class Resolution {
 	 * @param array<int,int>    $categories Current category term IDs (Shape B).
 	 * @param int|null          $facet_term Current facet term ID (Shape A).
 	 * @param array<int,string> $problems   What is wrong.
+	 * @param string            $facet_taxonomy Taxonomy used by the facet term.
 	 */
 	public function __construct(
 		private string $kind,
 		private array $categories,
 		private ?int $facet_term,
-		private array $problems
+		private array $problems,
+		private string $facet_taxonomy = ''
 	) {
 	}
 
@@ -65,6 +67,15 @@ final class Resolution {
 	 */
 	public function facet_term(): ?int {
 		return $this->facet_term;
+	}
+
+	/**
+	 * Taxonomy of the resolved facet.
+	 *
+	 * @return string
+	 */
+	public function facet_taxonomy(): string {
+		return $this->facet_taxonomy;
 	}
 
 	/**

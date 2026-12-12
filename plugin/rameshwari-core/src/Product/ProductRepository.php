@@ -191,6 +191,13 @@ final class ProductRepository {
 	 * @return array<int, int>
 	 */
 	public function assigned_categories( int $id, string $taxonomy = 'rj_category' ): array {
+		// The grid primes relationships. Keep the live term-name order for multi-term sets.
+		$cached = get_object_term_cache( $id, $taxonomy );
+
+		if ( is_array( $cached ) && count( $cached ) <= 1 ) {
+			return array_map( 'intval', wp_list_pluck( $cached, 'term_id' ) );
+		}
+
 		$ids = wp_get_object_terms( $id, $taxonomy, array( 'fields' => 'ids' ) );
 
 		return $ids instanceof \WP_Error ? array() : array_map( 'intval', $ids );
